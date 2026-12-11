@@ -439,6 +439,11 @@ impl InnerWebView {
 
       let version = util::operating_system_version();
 
+      // Generative Chaos: `drawsBackground` is a private WKWebView key that
+      // Mac App Store review scans for by name. `no-private-api` leaves this
+      // block (and the name) out of the binary; such a build cannot have a
+      // see-through webview, and does not ask for one.
+      #[cfg(not(feature = "no-private-api"))]
       if attributes.transparent || attributes.background_color.is_some() {
         let no = NSNumber::numberWithBool(false);
         // TODO: Check if this property exists or is used on iOS
@@ -1088,10 +1093,14 @@ impl InnerWebView {
       // Disable the default white background using the same drawsBackground KVC key
       // as the `transparent` feature. On the webview instance (vs config) for runtime changes.
       // NOTE: Private API — `drawsBackground` is a private KVC key on WKWebView instance.
-      let no = NSNumber::numberWithBool(false);
-      self
-        .webview
-        .setValue_forKey(Some(&no), ns_string!("drawsBackground"));
+      // Generative Chaos: left out with `no-private-api` (see the config block).
+      #[cfg(not(feature = "no-private-api"))]
+      {
+        let no = NSNumber::numberWithBool(false);
+        self
+          .webview
+          .setValue_forKey(Some(&no), ns_string!("drawsBackground"));
+      }
 
       let (os_major_version, _, _) = util::operating_system_version();
       if os_major_version >= 12 {
